@@ -354,7 +354,7 @@ const StopsListPage: React.FC = () => {
                         : undefined
                 }
                 onClose={stopModal.close}
-                size="md"
+                size="xl"
                 createSubtitle="Stops must be aligned to the Routes"
             >
                 <StopForm

@@ -1,12 +1,12 @@
-
 import React from "react";
-import { useForm }     from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z }           from "zod";
 
 import { FormField } from "@/components/ui/form/FormField";
 import { TextInput } from "@/components/ui/form/TextInput";
 import { SubmitButton, CancelButton } from "@/components";
+import { LocationPicker } from "@/components/map";
 import type { StopResponse }       from "../types";
 
 // ---------------------------------------------------------------------------
@@ -17,12 +17,12 @@ const stopSchema = z.object({
     stop_name: z.string().min(1).max(100),
 
     latitude: z
-        .number()
+        .number({ error: "Pick a location on the map or enter a latitude" })
         .min(-90, "Latitude must be ≥ -90")
         .max(90, "Latitude must be ≤ 90"),
 
     longitude: z
-        .number()
+        .number({ error: "Pick a location on the map or enter a longitude" })
         .min(-180, "Longitude must be ≥ -180")
         .max(180, "Longitude must be ≤ 180"),
 
@@ -54,6 +54,8 @@ export const StopForm: React.FC<StopFormProps> = ({
     const {
         register,
         handleSubmit,
+        control,
+        setValue,
         formState: { errors },
     } = useForm<StopFormData>({
         resolver: zodResolver(stopSchema),
@@ -64,6 +66,22 @@ export const StopForm: React.FC<StopFormProps> = ({
             is_active       : stop?.is_active       ?? true,
         },
     });
+
+    // Map pin <-> latitude/longitude inputs stay in sync through the form state.
+    const lat = useWatch({ control, name: "latitude" });
+    const lng = useWatch({ control, name: "longitude" });
+    const pin =
+        Number.isFinite(lat) && Number.isFinite(lng) &&
+        Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+            ? { lat, lng }
+            : null;
+
+    const handlePick = (p: { lat: number; lng: number }): void => {
+        const opts = { shouldValidate: true, shouldDirty: true } as const;
+        setValue("latitude",  p.lat, opts);
+        setValue("longitude", p.lng, opts);
+    };
+
     return (
         <form
             onSubmit={handleSubmit(onSubmit)}
@@ -82,6 +100,16 @@ export const StopForm: React.FC<StopFormProps> = ({
                     autoFocus={!isEdit}
                 />
             </FormField>
+            <div className="space-y-1">
+                <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Location
+                </span>
+                <LocationPicker
+                    value={pin}
+                    onChange={handlePick}
+                    disabled={isLoading}
+                />
+            </div>
             <div className="grid grid-cols-2 gap-3">
                 <FormField
                     label="Latitude"
